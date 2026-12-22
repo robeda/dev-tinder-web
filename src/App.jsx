@@ -1,46 +1,21 @@
-
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import Login from "./Login";
+import Profile from "./Profile";
+import Body from "./Body"; 
 function App() {
 
   return (
     <>
-    <div class="navbar bg-base-100 shadow-sm">
-  <div class="flex-1">
-    <a class="btn btn-ghost text-xl">👩‍💻devTinder</a>
-  </div>
-  <div class="flex gap-2">
-    <div class="dropdown dropdown-end">
-      <div tabindex="0" role="button" class="btn btn-ghost btn-circle avatar">
-        <div class="w-10 rounded-full">
-          <img
-            alt="Tailwind CSS Navbar component"
-            src="https://img.daisyui.com/images/stock/photo-1534528741775-53994a69daeb.webp" />
-        </div>
-      </div>
-      <ul
-        tabindex="-1"
-        class="menu menu-sm dropdown-content bg-base-100 rounded-box z-1 mt-3 w-52 p-2 shadow">
-        <li>
-          <a class="justify-between">
-            Profile
-            <span class="badge">New</span>
-          </a>
-        </li>
-        <li><a>Settings</a></li>
-        <li><a>Logout</a></li>
-      </ul>
-    </div>
-  </div>
-</div>
- <h1 class="text-3xl font-bold">
-    Hello world!
-  </h1>
-        <button className="btn btn-primary">
-        Click Me
-      </button>
+    <BrowserRouter>
 
-      <button className="btn btn-secondary">
-        Secondary Button
-      </button>
+      <Routes>
+        <Route path="/" element={<Body />}>
+          <Route index element={<h1>Home Page</h1>} />
+          <Route path="login" element={<Login />} />
+          <Route path="profile" element={<Profile />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
     </>
   )
 }
