@@ -4,27 +4,32 @@ import Footer from "./Footer";
 import axios from "axios";
 import { BASE_URL } from "../utils/constants";
 import { useEffect } from "react";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { addUser } from "./../utils/userSlice";
 
 const Body = () => {
-    const fetchProfile = async () => {
-    try{
- const result = await axios.get(BASE_URL + "/profile/view",{withCredentials:true})
- console.log(result)
- useSelector(addUser(result.data))
+//   const dispatch = useDispatch((store) => store.dispatch);
+  const userData = useSelector((store) => store.user);
+  const fetchProfile = async () => {
+    if (userData) return;
+    try {
+      const result = await axios.get(BASE_URL + "/profile/view", {
+        withCredentials: true,
+      });
+      console.log(result);
+    } catch (err) {
+      console.log(err);
     }
-    catch(err){
-        console.log(err)
-    }
-}
-useEffect(()=>{
+  };
+  useEffect(() => {
     fetchProfile();
-})
-    return (<>
-    <NavBar></NavBar>
-    <Outlet></Outlet>
-    <Footer></Footer>
+  }, []);
+  return (
+    <>
+      <NavBar></NavBar>
+      <Outlet></Outlet>
+      <Footer></Footer>
     </>
-    )
-}
-export default Body
+  );
+};
+export default Body;
