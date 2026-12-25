@@ -1,77 +1,99 @@
 import axios from "axios";
+import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { BASE_URL } from "../utils/constants";
 import { removeUser } from "../utils/userSlice";
+import { addFeed } from "../utils/feedSlice";
+import { addConnection } from "../utils/connectionSlice";
+import { addRequest } from "../utils/requestSlice";
 
 const NavBar = () => {
-
   const user = useSelector((store) => store.user);
+  const dispatch = useDispatch();
   const navigate = useNavigate();
-  const dispatch = useDispatch((store) => store.dispatch);
+  const [logoutError, setLogoutError] = useState("");
+
   const handleLogout = async () => {
+    setLogoutError("");
     try {
-      await axios.post(BASE_URL + "/logout",{}, { withCredentials: true });
+      await axios.post(`${BASE_URL}/logout`, {}, { withCredentials: true });
       dispatch(removeUser());
-      return navigate("/login");
-    } catch (err) {
-      console.log(err);
+      dispatch(addFeed(null));
+      dispatch(addConnection(null));
+      dispatch(addRequest(null));
+      navigate("/login", { replace: true });
+    } catch (error) {
+      setLogoutError(
+        error.response?.data?.message || "Unable to sign out. Please retry.",
+      );
     }
   };
 
+  const navLinkClass = ({ isActive }) =>
+    `nav-link${isActive ? " nav-link-active" : ""}`;
+
   return (
-    <div className="navbar bg-base-100 shadow-sm ">
-      <div className="flex-1">
-        <Link to="/" className="btn btn-ghost text-xl">
-          👩‍💻devTinder
+    <header className="site-header">
+      <nav className="navbar site-navbar page-container" aria-label="Main navigation">
+        <Link to="/" className="brand" aria-label="DevTinder home">
+          <span className="brand-mark" aria-hidden="true">
+            &lt;/&gt;
+          </span>
+          <span>dev<span className="brand-accent">tinder</span></span>
         </Link>
-      </div>
-      {user && (
-        <div className="flex gap-2">
-          <div className="dropdown dropdown-end flex">
-            <div className="">Welcome {user.firstName}</div>
-            <div
-              tabIndex="0"
-              role="button"
-              className="btn btn-ghost btn-circle avatar"
-            >
-              <div className="w-10 rounded-full">
-                <img
-                  alt="Tailwind CSS Navbar component"
-                  src="https://img.daisyui.com/images/stock/photo-1534528741775-53994a69daeb.webp"
-                />
-              </div>
+        {user ? (
+          <>
+            <div className="desktop-nav">
+              <NavLink to="/" end className={navLinkClass}>Discover</NavLink>
+              <NavLink to="/connections" className={navLinkClass}>Connections</NavLink>
+              <NavLink to="/requests" className={navLinkClass}>Requests</NavLink>
             </div>
-            <ul
-              tabIndex="-1"
-              className="menu menu-sm dropdown-content bg-base-100 rounded-box z-1 mt-3 w-52 p-2 shadow"
-            >
-              <li>
-                <Link to="/profile" className="justify-between">
-                  Profile
-                </Link>
-              </li>
-              <li>
-                <Link to="/connections" className="justify-between">
-                  Connections
-                </Link>
-              </li>
-              <li>
-                <Link to="/requests" className="justify-between">
-                  Requests
-                </Link>
-              </li>
-              <li>
-                <a>Settings</a>
-              </li>
-              <li>
-                <a onClick={handleLogout}>Logout</a>
-              </li>
-            </ul>
-          </div>
+            <div className="dropdown dropdown-end account-menu">
+              <button
+                type="button"
+                tabIndex={0}
+                className="account-trigger"
+                aria-label={`Account menu for ${user.firstName}`}
+              >
+                {user.photoUrl ? (
+                  <img src={user.photoUrl} alt="" className="account-avatar" />
+                ) : (
+                  <span className="account-avatar account-initials">
+                    {user.firstName?.[0] || "D"}
+                  </span>
+                )}
+                <span className="account-name">Hi, {user.firstName}</span>
+                <span className="account-chevron" aria-hidden="true">⌄</span>
+              </button>
+              <ul
+                tabIndex={0}
+                className="menu menu-sm dropdown-content account-dropdown"
+              >
+                <li><Link to="/profile">Edit profile</Link></li>
+                <li><Link to="/connections">My connections</Link></li>
+                <li><Link to="/requests">Connection requests</Link></li>
+                <li><button type="button" onClick={handleLogout}>Sign out</button></li>
+              </ul>
+            </div>
+          </>
+        ) : (
+          <Link to="/login" className="btn btn-primary nav-signin">Sign in</Link>
+        )}
+      </nav>
+      {user && (
+        <div className="mobile-nav" aria-label="Mobile navigation">
+          <NavLink to="/" end className={navLinkClass}>Discover</NavLink>
+          <NavLink to="/connections" className={navLinkClass}>Connections</NavLink>
+          <NavLink to="/requests" className={navLinkClass}>Requests</NavLink>
+          <NavLink to="/profile" className={navLinkClass}>Profile</NavLink>
         </div>
       )}
-    </div>
+      {logoutError && (
+        <div className="page-container nav-error" role="alert">{logoutError}</div>
+      )}
+    </header>
   );
 };
+
 export default NavBar;

@@ -1,79 +1,152 @@
 import axios from "axios";
+import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { addRequest, removeRequest } from "../utils/requestSlice";
 import { BASE_URL } from "../utils/constants";
-import { useSelector, useDispatch } from "react-redux";
-import { addRequest } from "../utils/requestSlice";
-import { useEffect } from "react";
 
 const Requests = () => {
   const requests = useSelector((store) => store.request);
   const dispatch = useDispatch();
-  const reviewRequest = async (status, _id) => {
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [pendingId, setPendingId] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    const fetchRequests = async () => {
+      setIsLoading(true);
+      setError("");
+      try {
+        const response = await axios.get(`${BASE_URL}/user/requests/received`, {
+          withCredentials: true,
+        });
+        if (active) dispatch(addRequest(response.data?.data || []));
+      } catch (requestError) {
+        if (active) {
+          setError(
+            requestError.response?.data?.message ||
+              "We couldn’t load your requests. Please try again.",
+          );
+        }
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    };
+    fetchRequests();
+    return () => {
+      active = false;
+    };
+  }, [dispatch, retryCount]);
+
+  const reviewRequest = async (status, requestId) => {
+    setError("");
+    setPendingId(requestId);
     try {
-      const res = axios.post(
-        BASE_URL + "/request/review/" + status + "/" + _id,
+      await axios.post(
+        `${BASE_URL}/request/review/${status}/${requestId}`,
         {},
-        { withCredentials: true }
+        { withCredentials: true },
       );
-      dispatch(removeRequest(_id));
-    } catch (err) {}
-  };
-  const fetchRequest = async () => {
-    try {
-      const res = await axios.get(BASE_URL + "/user/requests/received", {
-        withCredentials: true,
-      });
-      dispatch(addRequest(res?.data?.data));
-    } catch (err) {
-      console.log(err);
+      dispatch(removeRequest(requestId));
+    } catch (requestError) {
+      const responseMessage =
+        requestError.response?.data?.message || requestError.response?.data;
+      setError(
+        typeof responseMessage === "string"
+          ? responseMessage
+          : "Your response couldn’t be saved. Please try again.",
+      );
+    } finally {
+      setPendingId("");
     }
   };
-  useEffect(() => {
-    fetchRequest();
-  }, []);
 
-  if (!requests) return;
-
-  if (requests.length === 0) return <h1> No Request Found</h1>;
   return (
-    <>
-      <div>
-        {requests.map((request) => {
-          const { _id, firstName, lastName, photoUrl, age, gender, about } =
-            request.fromUserId;
-          return (
-            <div className="card card-side bg-base-100 shadow-sm w-1/2 mx-auto " key={_id}>
-              <figure className="p-10">
-                <img
-                  src="https://img.daisyui.com/images/stock/photo-1606107557195-0e29a4b5b4aa.webp"
-                  alt="photo"
-                  className="size-24 rounded-full object-cover"
-                />
-              </figure>
-              <div className="card-body">
-                <h2 className="card-title">
-                  {firstName} {lastName}
-                </h2>
-                <p>{about}</p>
-                <div className="justify-end card-actions">
-                    <button
-                className="btn btn-primary mx-2"
-                onClick={() => reviewRequest("rejected", request._id)}
-              >
-                Reject
-              </button>
-              <button
-                className="btn btn-secondary mx-2"
-                onClick={() => reviewRequest("accepted", request._id)}
-              >
-                Accept
-              </button>
-                </div>
-              </div>
-            </div>
-          );
-        })}
+    <main className="page-container content-page">
+      <div className="page-heading">
+        <div>
+          <span className="eyebrow">The first hello</span>
+          <h1>Connection requests</h1>
+          <p>People who would like to connect with you.</p>
+        </div>
+        {!isLoading && !error && (
+          <span className="heading-chip">{requests?.length || 0} waiting</span>
+        )}
       </div>
-    </>
+      {error && <div className="alert alert-error request-page-error" role="alert">{error}</div>}
+      {isLoading ? (
+        <div className="empty-state card-surface" aria-live="polite">
+          <span className="loading loading-spinner loading-lg text-primary" />
+          <p>Checking your requests…</p>
+        </div>
+      ) : error && !requests ? (
+        <div className="empty-state card-surface">
+          <button className="btn btn-primary" onClick={() => setRetryCount((count) => count + 1)}>
+            Try again
+          </button>
+        </div>
+      ) : requests?.length === 0 ? (
+        <div className="empty-state card-surface">
+          <span className="empty-icon" aria-hidden="true">✉</span>
+          <h2>No requests just yet</h2>
+          <p>When someone wants to connect, you’ll find their note here.</p>
+        </div>
+      ) : (
+        <div className="people-grid">
+          {requests?.map((request) => {
+            const person = request.fromUserId;
+            if (!person) return null;
+            return (
+              <article className="person-card card-surface request-card" key={request._id}>
+                {person.photoUrl ? (
+                  <img
+                    src={person.photoUrl}
+                    alt={`${person.firstName} ${person.lastName || ""}`}
+                    className="person-avatar"
+                  />
+                ) : (
+                  <div className="person-avatar avatar-placeholder">
+                    {person.firstName?.[0] || "D"}
+                  </div>
+                )}
+                <div className="person-info">
+                  <h2>{person.firstName} {person.lastName}</h2>
+                  {(person.age || person.gender) && (
+                    <span>{[person.age, person.gender].filter(Boolean).join(" · ")}</span>
+                  )}
+                  <p>{person.about || "A DevTinder developer."}</p>
+                  {person.skills?.length > 0 && (
+                    <div className="skill-list">
+                      {person.skills.map((skill) => <span key={skill}>{skill}</span>)}
+                    </div>
+                  )}
+                </div>
+                <div className="request-actions">
+                  <button
+                    type="button"
+                    className="btn btn-outline"
+                    onClick={() => reviewRequest("rejected", request._id)}
+                    disabled={Boolean(pendingId)}
+                  >
+                    {pendingId === request._id ? "Saving…" : "Not now"}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => reviewRequest("accepted", request._id)}
+                    disabled={Boolean(pendingId)}
+                  >
+                    {pendingId === request._id ? "Saving…" : "Connect"}
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </main>
   );
 };
+
 export default Requests;
