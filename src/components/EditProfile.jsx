@@ -59,13 +59,14 @@ const EditProfile = ({ user }) => {
                   placeholder="Last Name"
                 />
                 <label className="label">About</label>
-                <input
+                <textarea  placeholder="Primary" value={about}  onChange={(e) => setAbout(e.target.value)} className="textarea textarea-md"></textarea>
+                {/* <input
                   type="text"
                   value={about}
                   className="input"
                   onChange={(e) => setAbout(e.target.value)}
                   placeholder="About"
-                />
+                /> */}
                 <label className="label">Gender</label>
                 <input
                   type="text"

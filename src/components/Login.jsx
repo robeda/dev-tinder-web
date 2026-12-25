@@ -6,8 +6,8 @@ import { BASE_URL } from "./../utils/constants";
 import { useNavigate } from "react-router-dom";
 
 const Login = () => {
-  const [email, setEmail] = useState("iqra@gmail.com");
-  const [password, setPassword] = useState("Iqra@123");
+  const [email, setEmail] = useState("elon@gmail.com");
+  const [password, setPassword] = useState("Elon@123");
   const [error, setError] = useState("");
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -25,7 +25,7 @@ const Login = () => {
       );
 
       dispatch(addUser(res.data.user));
-      return navigate("/feed");
+      return navigate("/");
     } catch (err) {
       const message = err.response?.data?.message || "Something went wrong";
       setError(message);
