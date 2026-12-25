@@ -78,7 +78,10 @@ const NavBar = () => {
             </div>
           </>
         ) : (
-          <Link to="/login" className="btn btn-primary nav-signin">Sign in</Link>
+          <div className="public-nav-actions">
+            <Link to="/login" className="nav-link">Sign in</Link>
+            <Link to="/signup" className="btn btn-primary nav-signin">Join free</Link>
+          </div>
         )}
       </nav>
       {user && (

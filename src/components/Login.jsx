@@ -1,18 +1,20 @@
 import axios from "axios";
 import { useState } from "react";
 import { useDispatch } from "react-redux";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { addUser } from "../utils/userSlice";
 import { BASE_URL } from "../utils/constants";
 
 const Login = () => {
-  const [email, setEmail] = useState("");
+  const location = useLocation();
+  const [email, setEmail] = useState(
+    () => location.state?.registeredEmail || "",
+  );
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const location = useLocation();
 
   const handleLogin = async (event) => {
     event.preventDefault();
@@ -66,6 +68,11 @@ const Login = () => {
           <p>Your next great connection is just around the corner.</p>
         </div>
         <form className="form-control" onSubmit={handleLogin}>
+          {location.state?.signupSuccess && (
+            <div className="alert alert-success login-error" role="status">
+              Your account is ready. Sign in to get started.
+            </div>
+          )}
           <label className="field-label" htmlFor="login-email">
             Email address
           </label>
@@ -112,6 +119,10 @@ const Login = () => {
             )}
           </button>
         </form>
+        <p className="login-footnote">
+          New to the community?{" "}
+          <Link to="/signup" className="text-link">Create an account</Link>
+        </p>
       </section>
     </main>
   );

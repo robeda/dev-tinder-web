@@ -49,13 +49,13 @@ const Body = () => {
     };
   }, [dispatch]);
 
-  const isLoginPage = location.pathname === "/login";
-  const isPublicPage = isLoginPage;
+  const isPublicPage =
+    location.pathname === "/login" || location.pathname === "/signup";
 
   return (
     <div className="app-shell">
       <NavBar />
-      {authError && !user && !isLoginPage ? (
+      {authError && !user && !isPublicPage ? (
         <main className="page-container">
           <div className="alert alert-error" role="alert">
             <span>{authError}</span>
